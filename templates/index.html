@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>粤拼查询 Jyutping Lookup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 48px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a2e;
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 24px;
+            font-size: 1.25rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: #0f3460;
+            box-shadow: 0 0 0 4px rgba(15, 52, 96, 0.1);
+        }
+
+        input[type="text"]::placeholder {
+            color: #aaa;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(15, 52, 96, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 32px;
+            padding: 24px;
+            background: #f8f9fa;
+            border-radius: 16px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            color: #1a1a2e;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .result-jyutping {
+            font-size: 2rem;
+            color: #0f3460;
+            font-weight: 700;
+            font-family: "SF Mono", Monaco, "Courier New", monospace;
+        }
+
+        .audio-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: white;
+            background: linear-gradient(135deg, #e94560 0%, #c73659 100%);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .audio-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(233, 69, 96, 0.3);
+        }
+
+        .audio-btn:active {
+            transform: translateY(0);
+        }
+
+        .audio-btn.playing {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+        }
+
+        .voice-select {
+            margin-top: 12px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .examples {
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #eee;
+        }
+
+        .examples-title {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .example-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .example-tag {
+            padding: 8px 16px;
+            background: #e8e8e8;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .example-tag:hover {
+            background: #0f3460;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e0e0e0;
+            border-top-color: #0f3460;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗣 粤拼查询</h1>
+        <p class="subtitle">Jyutping Lookup Tool</p>
+        
+        <div class="input-group">
+            <input type="text" id="input" placeholder="输入中文，例如：早晨" autofocus>
+        </div>
+        
+        <button onclick="lookup()">查询 Lookup</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+        </div>
+        
+        <div class="result" id="result">
+            <div class="result-label">输入文字</div>
+            <div class="result-text" id="resultText"></div>
+            <div class="result-label">粤拼 Jyutping</div>
+            <div class="result-jyutping" id="resultJyutping"></div>
+            
+            <button class="audio-btn" id="audioBtn" onclick="speak()">
+                🔊 听发音
+            </button>
+            <br>
+            <select class="voice-select" id="voiceSelect">
+                <option value="">选择语音...</option>
+            </select>
+        </div>
+        
+        <div class="examples">
+            <div class="examples-title">试试这些例子：</div>
+            <div class="example-tags">
+                <span class="example-tag" onclick="tryExample('早晨')">早晨</span>
+                <span class="example-tag" onclick="tryExample('多谢')">多谢</span>
+                <span class="example-tag" onclick="tryExample('你好')">你好</span>
+                <span class="example-tag" onclick="tryExample('食饭')">食饭</span>
+                <span class="example-tag" onclick="tryExample('广东话')">广东话</span>
+                <span class="example-tag" onclick="tryExample('唔该')">唔该</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const input = document.getElementById('input');
+        const result = document.getElementById('result');
+        const loading = document.getElementById('loading');
+        const resultText = document.getElementById('resultText');
+        const resultJyutping = document.getElementById('resultJyutping');
+        const audioBtn = document.getElementById('audioBtn');
+        const voiceSelect = document.getElementById('voiceSelect');
+
+        let voices = [];
+        let selectedVoice = null;
+
+        // 加载可用语音
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+            voiceSelect.innerHTML = '<option value="">选择语音...</option>';
+            
+            // 优先找粤语/中文语音
+            const cantoneseVoices = voices.filter(v => 
+                v.lang.includes('zh-HK') || 
+                v.lang.includes('zh-TW') || 
+                v.lang.includes('yue') ||
+                v.name.toLowerCase().includes('cantonese') ||
+                v.name.includes('廣東') ||
+                v.name.includes('粤')
+            );
+            
+            const chineseVoices = voices.filter(v => 
+                v.lang.includes('zh') && !cantoneseVoices.includes(v)
+            );
+            
+            const priorityVoices = [...cantoneseVoices, ...chineseVoices];
+            
+            if (priorityVoices.length > 0) {
+                priorityVoices.forEach((voice, index) => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${voice.name} (${voice.lang})`;
+                    if (index === 0) option.selected = true;
+                    voiceSelect.appendChild(option);
+                });
+                selectedVoice = priorityVoices[0];
+            } else {
+                // 如果没有中文语音，显示所有语音
+                voices.forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${voice.name} (${voice.lang})`;
+                    voiceSelect.appendChild(option);
+                });
+            }
+        }
+
+        // 语音列表可能异步加载
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        voiceSelect.addEventListener('change', function() {
+            selectedVoice = voices.find(v => v.name === this.value);
+        });
+
+        function speak() {
+            const text = resultText.textContent;
+            if (!text) return;
+
+            // 停止之前的语音
+            speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+            
+            utterance.rate = 0.8;  // 稍慢一点，方便学习
+            utterance.pitch = 1;
+
+            audioBtn.classList.add('playing');
+            audioBtn.textContent = '🔊 播放中...';
+
+            utterance.onend = function() {
+                audioBtn.classList.remove('playing');
+                audioBtn.textContent = '🔊 听发音';
+            };
+
+            utterance.onerror = function() {
+                audioBtn.classList.remove('playing');
+                audioBtn.textContent = '🔊 听发音';
+                alert('语音播放失败，请尝试选择其他语音');
+            };
+
+            speechSynthesis.speak(utterance);
+        }
+
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                lookup();
+            }
+        });
+
+        function tryExample(text) {
+            input.value = text;
+            lookup();
+        }
+
+        async function lookup() {
+            const text = input.value.trim();
+            if (!text) {
+                alert('请输入中文');
+                return;
+            }
+
+            result.classList.remove('show');
+            loading.classList.add('show');
+
+            try {
+                const response = await fetch('/lookup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+                
+                loading.classList.remove('show');
+                
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                resultText.textContent = data.text;
+                resultJyutping.textContent = data.jyutping;
+                result.classList.add('show');
+            } catch (error) {
+                loading.classList.remove('show');
+                alert('查询出错，请重试');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
